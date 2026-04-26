@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0f1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Physics" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Year 10 Physics</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #181828;
+      --surface2: #1f1f35;
+      --border: rgba(255,255,255,0.08);
+      --accent: #7c6af7;
+      --accent2: #c084fc;
+      --text: #f0eeff;
+      --muted: rgba(240,238,255,0.45);
+      --success: #4ade80;
+      --danger: #f87171;
+      --radius: 20px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px 8px;
+      flex-shrink: 0;
+    }
+    .header-left { display: flex; flex-direction: column; }
+    .app-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .app-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+    .streak-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(124,106,247,0.15);
+      border: 1px solid rgba(124,106,247,0.3);
+      border-radius: 30px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent2);
+    }
+    .streak-icon { font-size: 15px; }
+
+    /* Topic pills */
+    .topics-scroll {
+      display: flex;
+      gap: 8px;
+      padding: 8px 20px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .topics-scroll::-webkit-scrollbar { display: none; }
+    .topic-pill {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .topic-pill.active {
+      background: rgba(124,106,247,0.2);
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      padding: 4px 20px 8px;
+      flex-shrink: 0;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    /* Card area */
+    .card-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 20px;
+      perspective: 1200px;
+      min-height: 0;
+    }
+
+    .card-scene {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      max-height: 380px;
+      position: relative;
+    }
+
+    .card {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+      cursor: pointer;
+    }
+    .card.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 24px;
+      border: 1px solid var(--border);
+    }
+    .card-front {
+      background: var(--surface);
+    }
+    .card-back {
+      background: var(--surface2);
+      transform: rotateY(180deg);
+    }
+
+    .card-topic {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+    .card-q {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      line-height: 1.4;
+      color: var(--text);
+      flex: 1;
+    }
+    .card-a {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text);
+      flex: 1;
+      overflow-y: auto;
+    }
+    .card-hint {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card-hint-icon {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+    }
+
+    /* Loading dots */
+    .dots { display: flex; gap: 5px; align-items: center; }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: dotpulse 1.2s ease-in-out infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotpulse { 0%,100%{opacity:0.2;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
+
+    /* Bottom controls */
+    .controls {
+      flex-shrink: 0;
+      padding: 8px 20px 16px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn:disabled { opacity: 0.35; cursor: default; }
+
+    .rating-row {
+      display: flex;
+      gap: 10px;
+    }
+    .rating-row.hidden { visibility: hidden; }
+    .rate-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      border: 1px solid;
+    }
+    .rate-btn:active { transform: scale(0.96); }
+    .rate-got {
+      background: rgba(74,222,128,0.1);
+      border-color: rgba(74,222,128,0.3);
+      color: var(--success);
+    }
+    .rate-tricky {
+      background: rgba(248,113,113,0.1);
+      border-color: rgba(248,113,113,0.3);
+      color: var(--danger);
+    }
+
+    /* Splash / morning greeting */
+    .splash {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 100;
+      padding: 40px;
+      text-align: center;
+      transition: opacity 0.4s;
+    }
+    .splash.hidden { opacity: 0; pointer-events: none; }
+    .splash-emoji { font-size: 52px; margin-bottom: 8px; }
+    .splash-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 32px;
+      color: var(--text);
+    }
+    .splash-sub {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+    .splash-btn {
+      margin-top: 16px;
+      padding: 16px 40px;
+      border-radius: 50px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+    }
+    .splash-streak {
+      font-size: 13px;
+      color: var(--accent2);
+      margin-top: -4px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Splash screen -->
+<div class="splash" id="splash">
+  <div class="splash-emoji" id="splash-emoji">🌅</div>
+  <div class="splash-title" id="splash-title">Good morning!</div>
+  <div class="splash-sub" id="splash-sub">Ready for your daily physics revision? A few cards a day keeps the exam stress away.</div>
+  <div class="splash-streak" id="splash-streak"></div>
+  <button class="splash-btn" onclick="startSession()">Let's go →</button>
+</div>
+
+<!-- Main app -->
+<div class="app" id="appMain" style="display:none">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="app-title">Physics</div>
+      <div class="app-sub">Year 10 · Motion & Forces</div>
+    </div>
+    <div class="streak-badge">
+      <span class="streak-icon">🔥</span>
+      <span id="streakDisplay">0</span>
+    </div>
+  </div>
+
+  <div class="topics-scroll" id="topicsScroll"></div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progressLabel">Card 1 of 0</span>
+      <span id="trickyLabel"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="card-area">
+    <div class="card-scene">
+      <div class="card" id="card" onclick="flipCard()">
+        <div class="card-face card-front">
+          <div class="card-topic" id="frontTopic">Topic</div>
+          <div class="card-q" id="frontQ">Loading...</div>
+          <div class="card-hint">
+            <div class="card-hint-icon">↕</div>
+            <span>Tap to reveal answer</span>
+          </div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-topic" id="backTopic">Topic</div>
+          <div class="card-a" id="backA">
+            <div class="dots" id="loadDots" style="display:none">
+              <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            </div>
+            <span id="answerText"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button class="btn" id="btnPrev" onclick="prevCard()" disabled>← Prev</button>
+      <button class="btn accent" onclick="reword()">Reword ↺</button>
+      <button class="btn" onclick="nextCard()">Next →</button>
+    </div>
+    <div class="rating-row hidden" id="ratingRow">
+      <button class="rate-btn rate-got" onclick="rate('got')">✓ Got it</button>
+      <button class="rate-btn rate-tricky" onclick="rate('tricky')">✗ Tricky</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CARDS = [
+  {t:"Scalar & Vector", q:"What is the difference between a scalar and a vector quantity?", a:"A scalar has magnitude (size) only — for example, speed or distance. A vector has both magnitude AND direction — for example, velocity or displacement. Direction is what sets them apart."},
+  {t:"Scalar & Vector", q:"Why does it matter whether a quantity is a vector or scalar?", a:"Vectors must account for direction when added or compared. For example, 5 km North plus 5 km South gives 0 km displacement — not 10 km. Scalars simply add numerically."},
+  {t:"Scalar & Vector", q:"Is speed a scalar or a vector? What about velocity?", a:"Speed is a scalar — it only tells you how fast, not which way. Velocity is a vector — it tells you how fast AND in which direction. That's why they need different names in physics."},
+  {t:"Scalar & Vector", q:"Give three examples of scalar quantities.", a:"Scalars include speed, distance, mass, time, temperature, and energy. None of these require a direction to make sense — '60 kg' or '30°C' are complete on their own."},
+  {t:"Scalar & Vector", q:"Give three examples of vector quantities.", a:"Vectors include velocity, displacement, force, acceleration, and momentum. All of these need a direction to be fully described — '20 N to the right' or '5 m/s north'."},
+  {t:"Scalar & Vector", q:"What is a good memory trick for remembering that vectors have direction?", a:"'VECtor has a diRECtion' — both words contain the letters E-C. A scalar is just a number (a size), like a reading on a scale. A vector is like an arrow — it points somewhere."},
+  {t:"Scalar & Vector", q:"Classify force, mass, temperature, and displacement as scalar or vector.", a:"Force and displacement are vectors — both require direction. Mass and temperature are scalars — they are just amounts with no directional component."},
+  {t:"Distance & Displacement", q:"What is the difference between distance and displacement?", a:"Distance is the total length of the path you actually travel — always positive, a scalar. Displacement is the straight-line distance from your start point to your end point, including direction — a vector that can be zero or negative."},
+  {t:"Distance & Displacement", q:"Can displacement be zero even when distance is large? Explain.", a:"Yes. If you return to your starting point, displacement is zero regardless of how far you travelled. Running one full lap of a 400 m track gives 400 m distance but 0 m displacement."},
+  {t:"Distance & Displacement", q:"Why is distance always positive but displacement can be negative?", a:"Distance measures total path length, which can only grow. Displacement measures net change in position — if you move in the opposite direction to your reference, displacement can be negative."},
+  {t:"Distance & Displacement", q:"Is displacement a scalar or a vector? Why?", a:"Displacement is a vector because it includes direction — '5 m north' is different from '5 m south'. Distance is a scalar because it just counts total path length with no direction needed."},
+  {t:"Distance & Displacement", q:"A person walks around the block and arrives back home. Describe distance and displacement.", a:"Distance is the full perimeter of the block walked — a positive number. Displacement is zero, because the starting and ending positions are the same."},
+  {t:"Speed & Velocity", q:"What is the difference between speed and velocity?", a:"Speed tells you how fast something is moving — it has no direction (scalar). Velocity tells you how fast AND in which direction (vector). A car going 60 km/h is speed; 60 km/h north is velocity."},
+  {t:"Speed & Velocity", q:"What does the gradient (slope) of a distance-time graph tell you?", a:"The gradient equals the speed of the object. A steeper slope means a higher speed. A flat (horizontal) line means the object is stationary. A line going back down means the object is returning to the start."},
+  {t:"Speed & Velocity", q:"What does a flat horizontal line on a distance-time graph mean?", a:"It means the object is stationary — not moving. The distance from the start point is not changing, so no distance is being covered over time."},
+  {t:"Speed & Velocity", q:"What does a curved line on a distance-time graph indicate?", a:"A curve bending upward means the object is accelerating (getting faster). A curve that flattens out means the object is decelerating (slowing down). Straight lines represent constant speed."},
+  {t:"Speed & Velocity", q:"How do you find speed from a distance-time graph?", a:"Calculate the gradient: choose two clear points on the line, find the rise (change in distance) and divide by the run (change in time). Speed = change in distance ÷ change in time. Steeper slope = faster speed."},
+  {t:"Speed & Velocity", q:"Why must you always state direction when giving a velocity?", a:"Velocity is a vector — without direction, it is just speed. Saying '60 km/h' is a speed; '60 km/h heading east' is a velocity. The direction is essential to fully describe the motion."},
+  {t:"Acceleration", q:"What does acceleration actually mean in physics?", a:"Acceleration means any change in velocity over time — including speeding up, slowing down, or changing direction. It does not only mean 'going faster'. Even a decelerating object is accelerating (negatively)."},
+  {t:"Acceleration", q:"What does negative acceleration mean?", a:"Negative acceleration means the object is slowing down — decelerating. The acceleration is in the opposite direction to the motion. A car braking has negative acceleration, but it is still called acceleration in physics."},
+  {t:"Acceleration", q:"What does the gradient of a velocity-time graph represent?", a:"The gradient represents acceleration. A steeper upward slope = greater acceleration. A downward slope = deceleration. A flat horizontal line = zero acceleration (constant velocity)."},
+  {t:"Acceleration", q:"What does the area under a velocity-time graph represent?", a:"The area under the line equals the total distance travelled. You can calculate it using geometry — for a rectangle use length × width, for a triangle use ½ × base × height."},
+  {t:"Acceleration", q:"What does a horizontal flat line on a velocity-time graph tell you?", a:"It means the object is moving at constant velocity — zero acceleration. The speed is not changing and neither is the direction."},
+  {t:"Acceleration", q:"What are the units of acceleration and why?", a:"Acceleration is measured in metres per second squared (m/s²). This is because it describes how much velocity (m/s) changes per second — so it is m/s per second, written as m/s²."},
+  {t:"Acceleration", q:"Is acceleration a scalar or a vector quantity?", a:"Acceleration is a vector — it has both magnitude and direction. This is why deceleration can be described as acceleration in the negative direction, and why changing direction also counts as acceleration."},
+  {t:"Newton's 1st Law", q:"State Newton's First Law of Motion.", a:"An object at rest stays at rest, and an object in motion stays in motion at a constant velocity, unless acted upon by a net (unbalanced) external force. Objects resist changes to their motion."},
+  {t:"Newton's 1st Law", q:"What is inertia?", a:"Inertia is the tendency of an object to resist changes to its motion. An object at rest tends to stay at rest; a moving object tends to keep moving at the same speed and direction. More mass means more inertia."},
+  {t:"Newton's 1st Law", q:"How does mass relate to inertia?", a:"The greater the mass, the greater the inertia. A bowling ball is much harder to start moving or stop than a tennis ball because it has more mass and therefore more resistance to changes in motion."},
+  {t:"Newton's 1st Law", q:"What is net force and why does it matter?", a:"Net force is the overall resultant of all forces acting on an object. If the net force is zero, there is no acceleration. Only an unbalanced net force causes a change in motion."},
+  {t:"Newton's 1st Law", q:"What is equilibrium in physics?", a:"Equilibrium occurs when all forces on an object are balanced and the net force is zero. The object is either stationary or moving at constant velocity. A parachutist at terminal velocity is in equilibrium."},
+  {t:"Newton's 1st Law", q:"Why do seatbelts exist? Use Newton's First Law to explain.", a:"When a car stops suddenly, your body's inertia keeps it moving forward — Newton's 1st Law. Without a seatbelt, you'd continue moving forward until something stops you. The seatbelt applies the force needed to decelerate you with the car."},
+  {t:"Newton's 1st Law", q:"If an astronaut throws a wrench in space, what happens to it? Why?", a:"It travels in a straight line at constant speed forever. In deep space there is no air resistance or gravity to slow it down, so no net force acts on it. No net force = no change in motion."},
+  {t:"Newton's 1st Law", q:"What is a free body diagram?", a:"A free body diagram shows all the forces acting on an object as labelled arrows. The direction of each arrow shows the direction of the force; the length shows its magnitude. It helps identify whether forces are balanced or unbalanced."},
+  {t:"Newton's 1st Law", q:"What is the normal force and where does it act?", a:"The normal force acts perpendicular to and away from the surface supporting the object. For a book on a table, the normal force pushes upward — balancing the downward pull of gravity so the book stays still."},
+  {t:"Newton's 1st Law", q:"What is friction and in which direction does it act?", a:"Friction is a force that opposes motion or attempted motion. It always acts in the opposite direction to the direction an object is moving or trying to move. Without friction, we could not walk or grip surfaces."},
+  {t:"Newton's 1st Law", q:"Why does a passenger seem to 'slide' sideways when a car turns?", a:"It's inertia — Newton's 1st Law. Your body wants to keep travelling in a straight line. The car turns beneath you, but without enough friction to change your direction instantly, you appear to slide toward the outside of the turn."},
+  {t:"Newton's 1st Law", q:"What is the difference between balanced and unbalanced forces?", a:"Balanced forces cancel out to zero net force — the object does not accelerate. Unbalanced forces have a net force — the object accelerates in the direction of the net force."},
+  {t:"Newton's 2nd Law", q:"State Newton's Second Law in words.", a:"The acceleration of an object is directly proportional to the net force acting on it and inversely proportional to its mass. A bigger force gives more acceleration; a bigger mass gives less acceleration for the same force."},
+  {t:"Newton's 2nd Law", q:"What happens to acceleration if you double the force but keep mass the same?", a:"Acceleration doubles. Force and acceleration are directly proportional — if one doubles, so does the other, as long as mass stays constant."},
+  {t:"Newton's 2nd Law", q:"What happens to acceleration if you double the mass but keep force the same?", a:"Acceleration halves. Mass and acceleration are inversely proportional — doubling the mass halves the acceleration for the same force. This is why heavier vehicles need more force to achieve the same acceleration."},
+  {t:"Newton's 2nd Law", q:"Why does a truck accelerate more slowly than a car with the same engine?", a:"The truck has a much greater mass. For the same force, more mass means less acceleration. The engine produces the same force, but the truck's greater inertia means it speeds up more slowly."},
+  {t:"Newton's 2nd Law", q:"What is the difference between mass and weight?", a:"Mass is the amount of matter in an object — measured in kg, constant everywhere. Weight is the gravitational force pulling on that mass — measured in Newtons, changes with gravity. Your mass is the same on the Moon; your weight is about one-sixth."},
+  {t:"Newton's 2nd Law", q:"Does your mass change when you travel to the Moon? Does your weight?", a:"Mass stays the same — it is the amount of matter in your body and does not depend on location. Weight changes because the Moon's gravity is about one-sixth of Earth's, so the gravitational pull on your mass is much less."},
+  {t:"Newton's 2nd Law", q:"What are the units of force and what does 1 Newton equal?", a:"Force is measured in Newtons (N). One Newton is defined as the force needed to accelerate a 1 kg mass at 1 m/s². In unit form: 1 N = 1 kg·m/s²."},
+  {t:"Newton's 2nd Law", q:"How do the directions of force and acceleration relate?", a:"They always point in the same direction. If a net force acts to the right, the acceleration is also to the right. Force and acceleration are always in the same direction."},
+  {t:"Newton's 2nd Law", q:"Why is weight a vector quantity?", a:"Weight is a force — it acts downward toward the centre of the Earth. Because it has both magnitude (how strong the pull is) and direction (downward), it is a vector. Mass, by contrast, is a scalar."},
+  {t:"Newton's 3rd Law", q:"State Newton's Third Law of Motion.", a:"For every action, there is an equal and opposite reaction. When object A exerts a force on object B, object B exerts an equal force in the opposite direction on object A. These form an action-reaction pair."},
+  {t:"Newton's 3rd Law", q:"What are the key features of an action-reaction pair?", a:"The forces are always equal in magnitude and opposite in direction. They act simultaneously, on different objects, and are the same type of force. They never cancel out because they act on separate objects."},
+  {t:"Newton's 3rd Law", q:"Why don't action-reaction pairs cancel each other out?", a:"Because they act on different objects. Cancellation only happens when two forces act on the same object. Newton's 3rd Law pairs are always on separate objects — so each object experiences its own net force independently."},
+  {t:"Newton's 3rd Law", q:"How does Newton's 3rd Law explain how you walk forward?", a:"Your foot pushes backward on the ground (action). The ground pushes your foot forward with an equal and opposite force (reaction). That forward reaction force is what moves you forward."},
+  {t:"Newton's 3rd Law", q:"How does a rocket launch using Newton's 3rd Law?", a:"The rocket expels hot gas downward at high speed (action). The gas pushes the rocket upward with an equal and opposite force (reaction). No air is needed — this works in the vacuum of space."},
+  {t:"Newton's 3rd Law", q:"Explain gun recoil using Newton's 3rd Law.", a:"The gun propels the bullet forward (action). The bullet pushes back on the gun with an equal and opposite force (reaction) — causing the 'kick' or recoil. The gun moves backward because of this reaction force."},
+  {t:"Newton's 3rd Law", q:"How does Newton's 3rd Law explain swimming?", a:"The swimmer pushes water backward with hands and feet (action). The water pushes the swimmer forward with an equal and opposite force (reaction). That reaction force propels the swimmer through the water."},
+  {t:"Newton's 3rd Law", q:"When you jump, what is the action and what is the reaction?", a:"You push down on the floor with your feet (action). The floor pushes you upward with an equal and opposite force (reaction). The harder you push down, the greater the upward reaction force and the higher you jump."},
+  {t:"Newton's 3rd Law", q:"A horse pulls a cart forward. What is the reaction force? Why does the cart still move?", a:"The reaction force is the cart pulling the horse backward with equal force. But these forces act on different objects — the horse's net force drives it forward, and the cart accelerates because the horse's pull overcomes friction on the cart."},
+  {t:"Newton's 3rd Law", q:"Describe the action-reaction pair when you sit on a chair.", a:"Your body pushes down on the chair with a contact force (action). The chair pushes your body upward with an equal and opposite contact force (reaction). Both forces are equal — which is why you remain stationary."},
+  {t:"Key Definitions", q:"What is terminal velocity?", a:"Terminal velocity is the constant maximum speed reached when air resistance (drag) equals the driving force or gravity. At this point, net force is zero, so there is no more acceleration — the object falls or moves at a steady speed."},
+  {t:"Key Definitions", q:"What is air resistance and how does it affect moving objects?", a:"Air resistance is a drag force that opposes motion through the air. It always acts opposite to the direction of travel. As an object speeds up, air resistance increases until it may balance gravity — producing terminal velocity."},
+  {t:"Key Definitions", q:"What is the relationship between the Newton unit and kg and m/s²?", a:"One Newton is exactly 1 kg·m/s². This comes directly from F = ma: if a 1 kg mass accelerates at 1 m/s², the force required is 1 N. The Newton is defined this way to make the formula work neatly."},
+  {t:"Key Definitions", q:"What does it mean for an object to be in equilibrium?", a:"An object is in equilibrium when the net force on it is zero. It is either stationary or moving at a constant velocity. A parachutist falling at terminal velocity is in equilibrium — air resistance balances gravity."},
+  {t:"Key Definitions", q:"What is tension?", a:"Tension is the pulling force transmitted through a string, rope, or cable. It always pulls — it cannot push. When you hang a bag from a hook, the tension in the string pulls the bag upward."},
+  {t:"Key Definitions", q:"What is the difference between contact forces and non-contact forces?", a:"Contact forces require physical touching — like friction, normal force, and tension. Non-contact forces act at a distance — like gravity, magnetism, and electrostatic force."},
+];
+
+const STYLES = [
+  "Explain it conversationally, as if to a friend who has never studied physics.",
+  "Use a real-world analogy or everyday example to make this really memorable.",
+  "Explain it by focusing on the most common misconception students have.",
+  "Use a brief story or scenario to illustrate the concept.",
+  "Focus on how this concept shows up in everyday life around us.",
+  "Explain it as if giving exam tips — what key words should the student use?",
+  "Give a vivid comparison that helps someone picture the concept clearly.",
+];
+
+const TOPICS = [...new Set(CARDS.map(c => c.t))];
+let activeTopics = new Set(TOPICS);
+let deck = [], idx = 0, isFlipped = false, cachedAnswers = {}, isLoading = false, trickyCount = 0;
+let streak = 0, lastDate = null;
+
+function loadState() {
+  try {
+    streak = parseInt(localStorage.getItem('streak') || '0');
+    lastDate = localStorage.getItem('lastDate');
+    const saved = localStorage.getItem('activeTopics');
+    if (saved) activeTopics = new Set(JSON.parse(saved));
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('streak', streak);
+    localStorage.setItem('lastDate', lastDate);
+    localStorage.setItem('activeTopics', JSON.stringify([...activeTopics]));
+  } catch(e) {}
+}
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return { emoji: '🌅', title: 'Good morning!', sub: 'Start your day with a quick physics revision. Even 5 minutes makes a difference.' };
+  if (h < 17) return { emoji: '☀️', title: 'Afternoon session!', sub: 'A great time to sharpen up your physics concepts.' };
+  return { emoji: '🌙', title: 'Evening revision!', sub: 'End the day strong — a few flashcards before bed locks in learning.' };
+}
+
+function checkStreak() {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (lastDate === today) return;
+  if (lastDate === yesterday) { streak++; }
+  else if (lastDate !== today) { streak = 1; }
+  lastDate = today;
+  saveState();
+}
+
+function startSession() {
+  document.getElementById('splash').classList.add('hidden');
+  document.getElementById('appMain').style.display = 'flex';
+  setTimeout(() => document.getElementById('splash').style.display = 'none', 400);
+  buildDeck();
+}
+
+function setupSplash() {
+  const g = getGreeting();
+  document.getElementById('splash-emoji').textContent = g.emoji;
+  document.getElementById('splash-title').textContent = g.title;
+  document.getElementById('splash-sub').textContent = g.sub;
+  document.getElementById('streakDisplay').textContent = streak;
+  if (streak > 1) {
+    document.getElementById('splash-streak').textContent = `🔥 ${streak} day streak — keep it up!`;
+  } else if (streak === 1) {
+    document.getElementById('splash-streak').textContent = `Day 1 — every expert started here!`;
+  }
+}
+
+function buildTopicPills() {
+  const wrap = document.getElementById('topicsScroll');
+  wrap.innerHTML = '';
+  for (const t of TOPICS) {
+    const btn = document.createElement('button');
+    btn.className = 'topic-pill' + (activeTopics.has(t) ? ' active' : '');
+    btn.textContent = t;
+    btn.onclick = () => {
+      if (activeTopics.has(t)) { if (activeTopics.size === 1) return; activeTopics.delete(t); btn.classList.remove('active'); }
+      else { activeTopics.add(t); btn.classList.add('active'); }
+      saveState();
+      buildDeck();
+    };
+    wrap.appendChild(btn);
+  }
+}
+
+function shuffle(a) {
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+}
+
+function buildDeck() {
+  deck = CARDS.filter(c => activeTopics.has(c.t));
+  shuffle(deck);
+  idx = 0; cachedAnswers = {}; trickyCount = 0;
+  loadCard();
+}
+
+function loadCard() {
+  if (!deck.length) return;
+  isFlipped = false;
+  document.getElementById('card').classList.remove('flipped');
+  const c = deck[idx];
+  document.getElementById('frontTopic').textContent = c.t;
+  document.getElementById('frontQ').textContent = c.q;
+  document.getElementById('backTopic').textContent = c.t;
+  document.getElementById('answerText').textContent = '';
+  document.getElementById('loadDots').style.display = 'none';
+  document.getElementById('ratingRow').classList.add('hidden');
+  document.getElementById('btnPrev').disabled = idx === 0;
+  const pct = Math.round(((idx+1)/deck.length)*100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `Card ${idx+1} of ${deck.length}`;
+  document.getElementById('trickyLabel').textContent = trickyCount > 0 ? `${trickyCount} tricky` : '';
+  if (cachedAnswers[idx]) document.getElementById('answerText').textContent = cachedAnswers[idx];
+}
+
+function flipCard() {
+  if (isLoading) return;
+  isFlipped = !isFlipped;
+  document.getElementById('card').classList.toggle('flipped', isFlipped);
+  if (isFlipped) {
+    document.getElementById('ratingRow').classList.remove('hidden');
+    if (!cachedAnswers[idx]) {
+      cachedAnswers[idx] = deck[idx].a;
+      document.getElementById('answerText').textContent = deck[idx].a;
+    }
+  } else {
+    document.getElementById('ratingRow').classList.add('hidden');
+  }
+}
+
+async function reword() {
+  if (isLoading) return;
+  if (!isFlipped) {
+    isFlipped = true;
+    document.getElementById('card').classList.add('flipped');
+    document.getElementById('ratingRow').classList.remove('hidden');
+  }
+  delete cachedAnswers[idx];
+  isLoading = true;
+  document.getElementById('loadDots').style.display = 'flex';
+  document.getElementById('answerText').textContent = '';
+  const c = deck[idx];
+  const style = STYLES[Math.floor(Math.random()*STYLES.length)];
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: `You are a Year 10 Physics tutor. Answer this concept question in 2-4 sentences. No calculations — concept understanding only. ${style}\n\nTopic: ${c.t}\nQuestion: ${c.q}` }]
+      })
+    });
+    const data = await resp.json();
+    const text = data.content?.[0]?.text || c.a;
+    cachedAnswers[idx] = text;
+    document.getElementById('answerText').textContent = text;
+  } catch(e) {
+    cachedAnswers[idx] = c.a;
+    document.getElementById('answerText').textContent = c.a;
+  } finally {
+    isLoading = false;
+    document.getElementById('loadDots').style.display = 'none';
+  }
+}
+
+function nextCard() {
+  if (idx < deck.length-1) { idx++; loadCard(); }
+  else { shuffle(deck); cachedAnswers = {}; idx = 0; loadCard(); }
+}
+
+function prevCard() {
+  if (idx > 0) { idx--; loadCard(); }
+}
+
+function rate(r) {
+  if (r === 'tricky') trickyCount++;
+  nextCard();
+}
+
+// Init
+loadState();
+checkStreak();
+setupSplash();
+buildTopicPills();
+document.getElementById('streakDisplay').textContent = streak;
+
+// Service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
